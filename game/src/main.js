@@ -1,134 +1,202 @@
-// Boot and the one loop: input is read every frame, the world advances in fixed 1/60 s steps
-// (several in a slow frame, none in a fast one), and the renderer paints what is there. The game
-// moves between four screens: title, play, paused and game over.
-//
-// ?seed=N fixes the falling pattern. ?shot=start|play|end (with &seed=N) stages that scene
-// instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
-import { BEST_KEY, LIVES, STEP } from './config.js';
-import { createRandom } from './random.js';
-import { createWorld, EVENT_HIT, EVENT_OVER } from './world.js';
-import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
-import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-import { stageShot } from './shots.js';
+import { H, LAYOUT, PALETTE, TUNING, W } from './config.js';
+import { paintScene } from './paint.js';
+import * as state from './state.js';
+import * as input from './input.js';
+import { drawHud } from './hud.js';
+import { drawMarkers } from './markers.js';
+import { drawMagnifier } from './magnifier.js';
+import { createAudio } from './audio.js';
+import { buildShot } from './shots.js';
 
-/** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
-const MAX_FRAME = 0.25;
-
+const STEP_MS = 1000 / 60;
+const BACKGROUND = '#11141b';
 const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
+const requestedSeed = Number(params.get('seed')?.trim() || 7);
+const seed = Number.isSafeInteger(requestedSeed) ? requestedSeed : 7;
+const run = shot ? buildShot(shot, seed) : state.createRun(seed);
 
 const canvas = document.getElementById('game');
 const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
-const renderer = createRenderer(canvas);
+canvas.width = W;
+canvas.height = H;
+const ctx = canvas.getContext('2d');
+const { left, right, footer } = LAYOUT;
 
-function readBest() {
-  try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
-  } catch {
-    return 0;
-  }
+function publish() {
+  const summary = window.__spot = state.runSummary(run);
+  const messages = {
+    intro: 'Moonrabbit Market. Click or press any key to start.',
+    play: `${summary.sceneTitle}. ${summary.left} differences left.`,
+    paused: 'Paused.',
+    clear: 'Scene clear. Click or press N to continue.',
+    summary: 'Run summary. Press R to restart.',
+  };
+  const message = messages[summary.phase];
+  if (status.textContent !== message) status.textContent = message;
 }
 
-function saveBest(value) {
-  try {
-    window.localStorage.setItem(BEST_KEY, String(value));
-  } catch {
-    // Storage can be off (private windows): the best score then lasts this visit only.
+window.__spotTargets = () => run.scene.differences.map(({ id, x, y }) => ({
+  id, x: right.x + x, y: right.y + y, found: run.found.includes(id),
+}));
+
+function paintFrame() {
+  const hintAge = run.hintPulse ? TUNING.hintPulseMs - run.hintPulse.msLeft : 0;
+  const t = Math.max(0, hintAge, ...run.fx.map(({ ageMs }) => ageMs));
+  ctx.fillStyle = BACKGROUND;
+  ctx.fillRect(0, 0, W, H);
+  paintScene(ctx, run.scene, left, false);
+  paintScene(ctx, run.scene, right, true);
+  drawMarkers(ctx, run, t);
+  drawMagnifier(ctx, run);
+  drawHud(ctx, run, t);
+
+  ctx.save();
+  ctx.fillStyle = BACKGROUND;
+  ctx.fillRect(footer.x, footer.y, footer.w, footer.h);
+  ctx.fillStyle = PALETTE.bone;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.font = '15px system-ui, sans-serif';
+  const y = footer.y + footer.h / 2;
+  ctx.fillText('click a difference · H hint · M magnifier · Space pause', W / 2, y);
+  if (run.phase === 'intro') {
+    ctx.textAlign = 'right';
+    ctx.fillText('Click or press any key to start', right.x + right.w, y);
   }
+  ctx.restore();
 }
 
-function runShot(name) {
-  const scene = stageShot(name, world);
-  let painted = 0;
-  function paint() {
-    renderer.draw(world.state, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
+function panelAt(x, y) {
+  return ['left', 'right'].find((side) => {
+    const rect = LAYOUT[side];
+    return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+  });
 }
 
-function runGame() {
-  const input = createInput(canvas);
-  let screen = SCREEN_TITLE;
-  let best = readBest();
+function play() {
+  const sound = createAudio();
+  let last;
   let accumulator = 0;
-  let last = performance.now();
+  let pointer = { x: right.x + right.w / 2, y: right.y + right.h / 2, panel: 'right' };
 
-  // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
-  function announce(message) {
-    status.textContent = message;
-  }
-
-  function startGame() {
-    world.reset();
+  function resetClock() {
+    last = undefined;
     accumulator = 0;
-    screen = SCREEN_PLAY;
-    announce(`Playing. ${LIVES} lives.`);
   }
 
-  function endGame() {
-    screen = SCREEN_OVER;
-    if (world.state.score > best) {
-      best = world.state.score;
-      saveBest(best);
+  function unlock() {
+    window.removeEventListener('pointerdown', unlock, { capture: true });
+    window.removeEventListener('keydown', unlock, { capture: true });
+    sound.unlock();
+  }
+
+  function start() {
+    state.startScene(run, 0);
+    resetClock();
+    publish();
+  }
+
+  function trackPointer({ clientX, clientY }) {
+    const { x, y } = input.toCanvas(canvas, clientX, clientY);
+    const panel = panelAt(x, y);
+    if (!panel) return;
+    pointer = { x, y, panel };
+    if (run.loupe?.on) {
+      Object.assign(run.loupe, pointer);
+      publish();
     }
-    announce(`Game over. Score ${world.state.score}. Best ${best}.`);
   }
 
-  function handleActions() {
-    const actions = input.takeActions();
-    if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
-    else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    } else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) {
-      screen = SCREEN_PLAY;
-      announce('Playing.');
-    }
+  function next() {
+    state.nextScene(run);
+    publish();
   }
 
-  function step() {
-    if (screen === SCREEN_TITLE) {
-      world.step(STEP, 0, true);
-      return;
-    }
-    const events = world.step(STEP, input.direction(), false);
-    if (events & EVENT_OVER) endGame();
-    else if (events & EVENT_HIT) announce(world.state.lives === 1 ? 'Hit. 1 life left.' : `Hit. ${world.state.lives} lives left.`);
-  }
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+  window.addEventListener('keydown', (event) => {
+    if (run.phase !== 'intro') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    start();
+  }, { capture: true, once: true });
+  document.addEventListener('visibilitychange', resetClock);
+  canvas.addEventListener('pointerdown', trackPointer, true);
+  canvas.addEventListener('pointermove', trackPointer, true);
 
-  function frame(now) {
-    requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
-    last = now;
-    handleActions();
-    if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
-      while (accumulator >= STEP && (screen === SCREEN_TITLE || screen === SCREEN_PLAY)) {
-        step();
-        accumulator -= STEP;
+  input.attachInput(canvas, run, {
+    click(intent) {
+      if (run.phase === 'intro') start();
+      if (run.phase === 'clear') return next();
+      const { x, y } = intent.clientX == null
+        ? intent
+        : input.toCanvas(canvas, intent.clientX, intent.clientY);
+      const panel = panelAt(x, y);
+      if (!panel) return;
+      const result = state.clickPanel(run, LAYOUT[panel], x, y);
+      if (result === 'found') {
+        sound.found();
+        if (run.phase === 'clear' || run.phase === 'summary') sound.clear();
+      } else if (result === 'miss') {
+        sound.wrong();
       }
-    } else {
-      accumulator = 0;
-    }
-    renderer.draw(world.state, screen, best);
-  }
-
-  // Leaving the tab pauses a running game rather than letting blocks fall unseen.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    }
+      publish();
+    },
+    hint() {
+      if (state.useHint(run)) sound.hint();
+      publish();
+    },
+    loupe(on) {
+      run.loupe = { ...pointer, on };
+      publish();
+    },
+    pause() {
+      state.togglePause(run);
+      resetClock();
+      publish();
+    },
+    restart() {
+      state.restartScene(run);
+      resetClock();
+      publish();
+    },
+    next,
   });
 
-  announce('Block Dodger. Press Space or click to start.');
+  function frame(now) {
+    if (run.phase === 'paused' || document.hidden) {
+      resetClock();
+    } else {
+      accumulator = Math.min(accumulator + (now - (last ?? now)), 5 * STEP_MS);
+      last = now;
+      const steps = Math.floor(accumulator / STEP_MS);
+      accumulator -= steps * STEP_MS;
+      for (let i = 0; i < steps && run.phase !== 'paused'; i++) {
+        const seconds = Math.ceil(run.clockMs / 1000);
+        state.tick(run, STEP_MS);
+        const leftSeconds = Math.ceil(run.clockMs / 1000);
+        if (run.phase === 'play' && leftSeconds <= TUNING.lowTimeSec && leftSeconds < seconds) {
+          sound.tick();
+        }
+        publish();
+      }
+    }
+    paintFrame();
+    requestAnimationFrame(frame);
+  }
+
   requestAnimationFrame(frame);
 }
 
-if (shot) runShot(shot);
-else runGame();
+publish();
+if (shot) {
+  function paintShot() {
+    paintFrame();
+    requestAnimationFrame(paintShot);
+  }
+  paintShot();
+  window.__shotReady = true;
+} else {
+  play();
+}

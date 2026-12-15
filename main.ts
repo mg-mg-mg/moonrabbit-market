@@ -12,15 +12,24 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { closeSync, cpSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildDossier } from './vendor/makefun-game.ts';
-import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
+import type { DossierCaps, GameTree } from './vendor/makefun-game.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const vendor = readFileSync(join(here, 'vendor/makefun-game.ts'));
+const vendorHash = createHash('sha256').update(vendor).digest('hex');
+const vendorOk = vendor.includes('export function buildDossier');
+console.log(`vendor/makefun-game.ts sha256 ${vendorHash} ${vendorOk ? 'ok' : 'FAIL (missing buildDossier export)'}`);
+if (!vendorOk) process.exit(1);
+
+const {
+  buildDossier, DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES,
+  htmlFacts, isRelativeSpecifier, readGameTree, resolveGamePath, sourceImports,
+} = await import('./vendor/makefun-game.ts');
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -31,24 +40,90 @@ if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), joi
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
 // files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
 // screenshots/ and dossier.json).
-const caps: DossierCaps = {
+const caps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
   game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
-};
+} satisfies DossierCaps;
+
+const trivia = String.raw`(?:\s|/\*[\s\S]*?\*/|//[^\r\n]*(?=[\r\n]|$))*`;
+const quoted = String.raw`(?:'(?:\\[\s\S]|[^'\\\r\n])*'|"(?:\\[\s\S]|[^"\\\r\n])*")`;
+const literalImport = new RegExp(String.raw`(?<![\w$.])\bimport(${trivia})\((?=${trivia}${quoted}${trivia}[,)])`, 'g');
+
 try {
-  writeFileSync(
-    join(out, 'dossier.json'),
-    buildDossier(out, caps),
-  );
+  const gameDir = join(out, 'game');
+  const tree = readGameTree(gameDir);
+  if (preflight(gameDir, tree)) {
+    const dossier = join(out, 'dossier.json');
+    writeFileSync(dossier, buildDossier(out, caps));
+    sizeReport(dossier, tree);
+  } else {
+    process.exitCode = 1;
+  }
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+function preflight(gameDir: string, tree: GameTree): boolean {
+  const paths = new Set(tree.files.map(({ path }) => path));
+  let ok = paths.has('index.html');
+  if (!ok) console.error('pre-flight: game/index.html is missing or is not a file');
+
+  function check(from: string, ref: string) {
+    const rawPath = ref.split(/[?#]/, 1)[0]!.replace(/%2e/gi, '.');
+    const filePath = !/\\|%2f|%5c|\/(?:\.{1,2})?$/i.test(rawPath) ? resolveGamePath(rawPath, from) : null;
+    if (filePath !== null && (from === 'index.html' || isRelativeSpecifier(ref))) {
+      try {
+        if (paths.has(decodeURIComponent(filePath))) return;
+      } catch (err) {
+        if (!(err instanceof URIError)) throw err;
+      }
+    }
+    console.error(`pre-flight: game/${from} references ${JSON.stringify(ref)}, which must be a relative path to a file inside game/`);
+    ok = false;
+  }
+
+  if (paths.has('index.html')) {
+    const { scripts, links } = htmlFacts(readFileSync(join(gameDir, 'index.html'), 'utf8'));
+    for (const { src } of scripts) if (src !== null) check('index.html', src.trim());
+    for (const { href } of links) check('index.html', href.trim());
+  }
+  for (const { path } of tree.files) {
+    if (!path.endsWith('.js')) continue;
+    const source = readFileSync(join(gameDir, path), 'utf8');
+    // shortcut: the kit lexer skips template expressions, use a parser if imports appear inside them.
+    const withLiterals = source.replace(literalImport, 'import$1 ');
+    for (const ref of sourceImports(withLiterals)) check(path, ref);
+  }
+  return ok;
+}
+
+function sizeReport(dossier: string, tree: GameTree) {
+  function measure(label: string, value: number, max: number) {
+    const over = value > max;
+    console.log(`${label} ${value} <= ${max} ${over ? 'OVER' : 'ok'}`);
+    if (over) process.exitCode = 1;
+  }
+
+  measure('dossier.json bytes', lstatSync(dossier).size, 1572864);
+  measure(`game/ files and directories (${tree.files.length} files)`, tree.count, caps.game_max_files);
+  measure('game/ total bytes', tree.totalBytes, caps.game_max_bytes);
+  const largest = tree.files.reduce((a, b) => b.bytes > a.bytes ? b : a);
+  measure(`largest game/ file (game/${largest.path}) bytes`, largest.bytes, caps.game_max_bytes);
+  measure('game/index.html bytes', tree.files.find(({ path }) => path === 'index.html')!.bytes, INDEX_HTML_MAX_BYTES);
+
+  const shotsDir = join(out, 'screenshots');
+  const shots = readdirSync(shotsDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+    .map(({ name }) => name)
+    .sort();
+  for (const name of shots) measure(`screenshots/${name} bytes`, lstatSync(join(shotsDir, name)).size, caps.screenshots.max_bytes);
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----

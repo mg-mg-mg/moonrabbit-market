@@ -1,5 +1,6 @@
 [
-  { "name": "1-start.jpg", "query": "?shot=start&seed=1" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=1" },
-  { "name": "3-end.jpg", "query": "?shot=end&seed=1" }
+ { "name": "1-lantern-row.jpg", "query": "?shot=cover&seed=3" },
+ { "name": "2-moon-gate.jpg", "query": "?shot=hint&seed=1" },
+ { "name": "3-magnifier.jpg", "query": "?shot=loupe&seed=4" },
+ { "name": "4-scene-clear.jpg", "query": "?shot=clear&seed=2" }
 ]

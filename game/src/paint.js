@@ -9,17 +9,75 @@ function pathGeometry(d) {
   return paths.get(d);
 }
 
+// Bounds of a path's own points, walked from its data string: enough for mirroring a shape
+// about its centre and for choosing its stroke width, and it needs no DOM and no namespace.
 function pathBounds(d) {
   const geometry = pathGeometry(d);
   if (!geometry.bounds) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const path = document.createElementNS(svg.namespaceURI, 'path');
-    path.setAttribute('d', d);
-    svg.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden';
-    svg.append(path);
-    document.body.append(svg);
-    geometry.bounds = path.getBBox();
-    svg.remove();
+    const tokens = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];
+    let i = 0;
+    let cmd = '';
+    let x = 0;
+    let y = 0;
+    let startX = 0;
+    let startY = 0;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const reach = (px, py) => {
+      if (px < minX) minX = px;
+      if (py < minY) minY = py;
+      if (px > maxX) maxX = px;
+      if (py > maxY) maxY = py;
+    };
+    const take = () => Number(tokens[i++]);
+    while (i < tokens.length) {
+      if (/^[a-zA-Z]$/.test(tokens[i])) cmd = tokens[i++];
+      if (!cmd) break;
+      const rel = cmd === cmd.toLowerCase();
+      const letter = cmd.toUpperCase();
+      if (letter === 'Z') {
+        x = startX;
+        y = startY;
+        reach(x, y);
+        continue;
+      }
+      if (letter === 'H') {
+        const v = take();
+        x = rel ? x + v : v;
+        reach(x, y);
+        continue;
+      }
+      if (letter === 'V') {
+        const v = take();
+        y = rel ? y + v : v;
+        reach(x, y);
+        continue;
+      }
+      const pairs = letter === 'M' || letter === 'L' ? 1 : letter === 'T' ? 1 : letter === 'C' ? 3 : 2;
+      if (!'MLTQSC'.includes(letter)) {
+        i++;
+        continue;
+      }
+      for (let k = 0; k < pairs; k++) {
+        const px = take();
+        const py = take();
+        const ax = rel ? x + px : px;
+        const ay = rel ? y + py : py;
+        reach(ax, ay);
+        if (k === pairs - 1) {
+          x = ax;
+          y = ay;
+          if (letter === 'M') {
+            startX = ax;
+            startY = ay;
+            cmd = rel ? 'l' : 'L';
+          }
+        }
+      }
+    }
+    geometry.bounds = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
   }
   return geometry.bounds;
 }

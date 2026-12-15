@@ -1,13 +1,15 @@
-import { LAYOUT, PALETTE, TUNING } from './config.js';
+import { clamp, LAYOUT, PALETTE, TUNING } from './config.js';
 import { applyMutations, paintPrimitives } from './paint.js';
 
 export function drawMagnifier(ctx, run) {
   const { loupe, scene } = run;
   if (!loupe?.on) return;
-  const { x, y, panel } = loupe;
+  const { panel } = loupe;
   if (panel !== 'left' && panel !== 'right') return;
   const rect = LAYOUT[panel];
   const { magnifierR: radius, magnifierZoom: zoom } = TUNING;
+  const x = clamp(loupe.x, rect.x + radius + 4, rect.x + rect.w - radius - 4);
+  const y = clamp(loupe.y, rect.y + radius + 4, rect.y + rect.h - radius - 4);
 
   ctx.save();
   ctx.beginPath();
@@ -17,7 +19,7 @@ export function drawMagnifier(ctx, run) {
   ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
   ctx.translate(x, y);
   ctx.scale(zoom, zoom);
-  ctx.translate(rect.x - x, rect.y - y);
+  ctx.translate(rect.x - loupe.x, rect.y - loupe.y);
 
   ctx.beginPath();
   ctx.roundRect(0, 0, rect.w, rect.h, 8);

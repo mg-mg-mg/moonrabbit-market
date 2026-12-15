@@ -1,4 +1,5 @@
 import { clamp, H, LAYOUT, PALETTE, TUNING, W } from './config.js';
+import { drawMarkers } from './markers.js';
 
 const { amber, bone, ground0, ground1, ink, magenta, mint } = PALETTE;
 const muted = '#BFB2CE';
@@ -19,12 +20,12 @@ function dim(ctx, alpha) {
   ctx.globalAlpha = 1;
 }
 
-function panel(ctx) {
+function panel(ctx, x = cx - 260, y = cy - 150, w = 520, h = 300) {
   ctx.fillStyle = ground0;
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(cx - 260, cy - 150, 520, 300, 12);
+  ctx.roundRect(x, y, w, h, 12);
   ctx.fill();
   ctx.stroke();
 }
@@ -94,16 +95,32 @@ export function drawHud(ctx, run, t) {
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
   } else if (run.phase === 'clear') {
-    dim(ctx, 0.28);
-    panel(ctx);
-    text(ctx, 'SCENE CLEAR', cx, cy - 100, 40, bone, 800);
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = ink;
+    for (const rect of [left, right]) ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    for (const rect of [left, right]) {
+      for (const diff of run.scene.differences) {
+        if (!run.found.includes(diff.id)) continue;
+        ctx.moveTo(rect.x + diff.x + 46, rect.y + diff.y);
+        ctx.arc(rect.x + diff.x, rect.y + diff.y, 46, 0, 2 * Math.PI);
+      }
+    }
+    ctx.clip('evenodd');
+    panel(ctx, cx - 240, 470, 480, 236);
+    ctx.restore();
+    text(ctx, 'SCENE CLEAR', cx - 15, 501, 34, bone, 800);
     for (let i = 0; i < 3; i++) {
       const earned = i < run.stars;
-      text(ctx, earned ? '★' : '☆', cx + (i - 1) * 43, cy - 42, 34, earned ? amber : muted);
+      text(ctx, earned ? '★' : '☆', cx + (i - 1) * 43, 542, 30, earned ? amber : muted);
     }
-    text(ctx, `TIME BONUS +${Math.round(run.clockMs / 1000) * 2}`, cx, cy + 12, 22);
-    text(ctx, `TOTAL ${run.totalScore}`, cx, cy + 49, 22, bone, 700);
-    text(ctx, 'N next scene', cx, cy + 106, 16, muted);
+    text(ctx, `TIME BONUS +${Math.round(run.clockMs / 1000) * 2}`, cx, 582, 20);
+    text(ctx, `TOTAL ${run.totalScore}`, cx, 618, 20, bone, 700);
+    text(ctx, 'N  next scene', cx, 678, 15, muted);
+    drawMarkers(ctx, run, t);
   } else if (run.phase === 'summary') {
     dim(ctx, 0.28);
     panel(ctx);

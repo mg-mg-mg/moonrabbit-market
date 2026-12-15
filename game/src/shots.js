@@ -39,7 +39,7 @@ export function buildShot(name, seed) {
       run.hintsLeft = 1;
       run.score = 1580;
       run.lastGain = 205;
-      run.loupe = { on: true, x, y, panel: 'right' };
+      run.loupe = { on: true, x: Math.max(x, right.x + 130), y, panel: 'right' };
       run.fx.push({ type: 'flash', x, y, ageMs: 80, lifeMs: 320 });
       break;
     }

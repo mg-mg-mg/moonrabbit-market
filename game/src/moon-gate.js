@@ -119,6 +119,26 @@ export function build(seed) {
       size, size * 1.24, fill, { ...mid, radius: size * .4 }));
   }
 
+  primitives.push(
+    K.path('mg-distant-skyline', 'M 24 347 V 330 H 59 V 319 L 77 309 L 95 319 V 337 H 134 V 326 H 160 V 345 H 201 V 337 H 232 V 354 H 24 Z M 377 353 V 340 H 409 V 327 H 441 V 335 H 469 V 316 L 489 305 L 509 316 V 330 H 540 V 321 H 576 V 352 Z', '#30284f', { z: 10, stroke: null }),
+    K.path('mg-distant-windows', 'M 48 337 h 6 M 72 326 h 7 M 115 343 h 6 M 425 338 h 7 M 485 322 h 7 M 551 333 h 7', null, { z: 11, stroke: '#d79a83', strokeWidth: 3 }),
+    K.path('mg-roof-texture-west', 'M 110 132 Q 189 153 263 151 M 152 143 l 8 7 M 205 150 l 6 6', null, { z: 35, stroke: '#f3c0a8', strokeWidth: 2, alpha: .25 }),
+    K.path('mg-roof-texture-east', 'M 339 151 Q 415 153 492 132 M 391 150 l -6 6 M 445 143 l -8 7', null, { z: 35, stroke: '#f3c0a8', strokeWidth: 2, alpha: .25 }),
+    K.path('mg-ground-texture', 'M 239 537 H 281 M 325 537 H 374 M 224 556 H 262 M 357 556 H 390 M 243 615 H 275 M 350 615 H 386 M 215 635 H 258 M 369 635 H 411', null, { z: 35, stroke: '#e1a8a6', strokeWidth: 2, alpha: .24 }),
+    K.path('mg-awning-folds-west', 'M 39 376 L 54 353 M 74 351 L 68 366 M 170 353 L 182 381', null, { z: 35, stroke: '#f5c7b0', strokeWidth: 2, alpha: .23 }),
+    K.path('mg-awning-folds-east', 'M 483 337 L 478 359 M 559 337 L 570 359', null, { z: 35, stroke: '#f5c7b0', strokeWidth: 2, alpha: .23 }),
+    K.glow('mg-lantern-pool-west', 240, 484, 42, '#ffbd78', .2, 21),
+    K.glow('mg-lantern-pool-east', 417, 487, 40, '#ffbd78', .2, 21),
+    K.bunny('mg-market-visitor', 238, 542, .72, '#c6a9be', { z: 30, belly: '#edc8b0', prop: K.path('parcel', 'M 8 -18 h 12 v 11 h -12 Z', '#d9a780', { strokeWidth: 2 }) }),
+    K.bunny('mg-market-customer', 408, 577, .75, '#a99bbb', { z: 30, belly: '#e5c5b7', prop: K.path('cup', 'M 9 -20 h 9 l -2 8 h -6 Z', '#e6b38e', { strokeWidth: 2 }) }),
+    K.path('mg-roof-bird', 'M 546 286 q 5 -7 10 0 q 5 -7 10 0', null, { z: 30, stroke: '#c3aec3', strokeWidth: 2 }),
+    K.path('mg-edge-pennants', 'M 25 285 L 25 318 M 25 288 L 49 294 L 25 301 M 576 274 L 576 310 M 576 278 L 553 285 L 576 293', '#c68a9b', { z: 30, stroke: '#6e526f', strokeWidth: 2 }),
+    K.path('mg-edge-flowerpots', 'M 29 615 h 24 l -3 20 h -18 Z M 37 614 q -8 -15 -4 -20 q 9 4 9 17 q 2 -17 10 -19 q 3 10 -8 22 M 555 642 h 22 l -3 12 h -16 Z M 565 640 q -8 -12 -5 -17 q 8 3 8 14 q 1 -11 8 -14', '#987f85', { z: 30, stroke: '#5f4c65', strokeWidth: 2 }),
+    ...[69, 124, 460, 518, 563].map((x, i) => K.star(`mg-floating-spark-${i}`, x + (rng() - .5) * 8, 205 + (i % 2) * 27 + (rng() - .5) * 8, 3, '#e5b38d', { z: 11, stroke: null })),
+    K.box('mg-bottom-shade-soft', 16, 620, 570, 36, '#100d25', { z: 1, stroke: null, alpha: .07 }),
+    K.box('mg-bottom-shade-deep', 16, 638, 570, 18, '#100d25', { z: 1, stroke: null, alpha: .12 }),
+  );
+
   for (const p of primitives) {
     for (const child of p.children ?? []) child.id = `${p.id}-${child.id}`;
   }

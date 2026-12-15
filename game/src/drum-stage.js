@@ -150,6 +150,33 @@ export function build(seed) {
       '#ad7a91', { ...prop, strokeWidth: 3 }),
   );
 
+  // Keep the festival details outside the difference areas.
+  primitives.push(
+    K.path('ds-back-roofs', 'M 24 288 L 51 269 L 78 284 L 109 252 L 142 275 L 174 248 L 205 270 L 233 251 H 535 L 557 272 L 578 258 V 324 H 24 Z',
+      '#3c203d', { z: 10, stroke: '#80516a', strokeWidth: 2 }),
+    ...[[35, 295], [72, 294], [123, 281], [171, 278]].map(([x, y], i) =>
+      K.box(`ds-warm-window-${i}`, x, y, 10, 15, '#d29b7d', { z: 11, stroke: null, alpha: .8, radius: 2 })),
+    K.path('ds-roof-tiles', 'M 32 313 l 16 -12 M 57 320 l 17 -12 M 103 300 l 14 -13 M 146 298 l 16 -12 M 171 306 l 14 -12',
+      null, { z: 35, stroke: '#e0a19a', strokeWidth: 2, alpha: .25 }),
+    K.path('ds-deck-grain', 'M 240 435 H 304 M 383 435 H 427 M 226 457 H 304 M 386 457 H 420 M 214 479 H 275',
+      null, { z: 35, stroke: '#f0b4a0', strokeWidth: 2, alpha: .22 }),
+    K.path('ds-paving-dashes', 'M 29 530 h 20 M 73 538 h 18 M 143 529 h 19 M 276 533 h 20 M 382 534 h 18',
+      null, { z: 35, stroke: '#d39891', strokeWidth: 2, alpha: .25 }),
+    ...[0, 1, 2, 3].map(i => K.box(`ds-floor-shade-${i}`, 24, 624 + i * 8, 554, 8, '#1b1436',
+      { z: 1, stroke: null, alpha: .08 + i * .05 })),
+    K.bunny('ds-visitor-left', 128, 349, .72, '#d4a5aa', { z: 30, prop: K.box('parcel', 6, -17, 14, 11, '#dca982', { radius: 2 }) }),
+    K.bunny('ds-visitor-right', 182, 349, .7, '#b9a3b6', { z: 30, prop: K.path('pointing-arm', 'M 7 -20 l 17 -10', null, { stroke: '#e0b3ad', strokeWidth: 4 }) }),
+    K.path('ds-festival-bird', 'M 105 101 q 7 -9 15 0 l 7 2 -7 2 q -8 5 -15 -1 l -5 2 3 -5 Z', '#e6b7a1', { z: 40, strokeWidth: 2 }),
+    K.box('ds-edge-case-left', 29, 535, 39, 25, '#a26776', { z: 40, radius: 4 }),
+    K.path('ds-edge-case-straps', 'M 37 536 V 559 M 59 536 V 559', null, { z: 41, stroke: '#dfac9e', strokeWidth: 2, alpha: .3 }),
+    K.ellipse('ds-edge-basket', 164, 548, 22, 10, '#bc827e', { z: 40 }),
+  );
+  for (const [i, x] of [67, 145, 221, 381, 524].entries()) {
+    const y = 65 + Math.round(rng() * 8);
+    primitives.push(K.path(`ds-floating-paper-${i}`, `M ${x} ${y} l 10 3 -2 13 -8 -3 Z`,
+      i % 2 ? '#e5a69a' : '#b9c3aa', { z: 40, strokeWidth: 2 }));
+  }
+
   for (const p of primitives) {
     for (const child of p.children ?? []) child.id = `${p.id}-${child.id}`;
   }

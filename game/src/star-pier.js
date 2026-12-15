@@ -184,6 +184,24 @@ export function build(seed) {
     primitives.push(K.ellipse(`sp-net-knot-${i}`, x + jitter(4), y + jitter(4), 2.5, 2.5, '#705a66',
       { ...prop, stroke: null }));
   }
+  primitives.push(
+    K.path('sp-distant-islands', 'M 20 396 Q 43 382 63 389 L 80 376 L 101 389 Q 122 383 143 397 M 356 398 Q 380 386 399 393 L 419 380 L 438 392 Q 454 384 471 396 M 536 398 L 555 385 L 582 397', null, { z: 10, stroke: '#74647c', strokeWidth: 3 }),
+    K.path('sp-horizon-lights', 'M 40 408 h 7 M 82 405 h 8 M 321 410 h 7 M 397 408 h 8 M 559 409 h 7', null, { z: 11, stroke: '#e7af87', strokeWidth: 3 }),
+    K.path('sp-water-texture-west', 'M 29 474 q 16 -3 32 0 M 35 488 q 12 -2 24 0 M 35 538 q 15 -2 30 0 M 34 583 q 18 -3 35 0 M 108 631 q 23 -3 44 0', null, { z: 35, stroke: '#c2c0ae', strokeWidth: 2, alpha: .25 }),
+    K.path('sp-water-texture-east', 'M 293 462 q 15 -2 29 0 M 338 458 q 14 -2 27 0', null, { z: 35, stroke: '#c2c0ae', strokeWidth: 2, alpha: .25 }),
+    K.path('sp-deck-texture', 'M 422 477 h 30 M 519 477 h 52 M 409 497 h 30 M 537 497 h 34 M 330 615 h 37 M 300 628 h 39 M 555 590 h 19', null, { z: 35, stroke: '#f0c0a0', strokeWidth: 2, alpha: .24 }),
+    K.path('sp-moon-reflections', 'M 35 443 h 25 M 73 448 h 18 M 27 457 h 16 M 67 465 h 29 M 27 480 h 19 M 73 491 h 16 M 31 513 h 17 M 26 559 h 22', null, { z: 11, stroke: '#f0c999', strokeWidth: 2, alpha: .48 }),
+    K.glow('sp-boat-light-pool', 150, 493, 35, '#ffbd78', .24, 21),
+    K.glow('sp-dock-light-pool', 398, 486, 30, '#ffbd78', .22, 21),
+    K.bunny('sp-shore-visitor', 65, 415, .68, '#c8b4b1', { z: 20, belly: '#f1d4bb', prop: K.path('basket', 'M 8 -16 h 12 l -2 10 h -9 Z', '#d5a585', { strokeWidth: 2 }) }),
+    K.bunny('sp-pier-visitor', 356, 427, .72, '#a5b9bb', { z: 20, belly: '#e6d0bb', prop: K.path('parcel', 'M 8 -19 h 11 v 10 h -11 Z', '#d6a88e', { strokeWidth: 2 }) }),
+    K.path('sp-gull', 'M 370 338 q 7 -8 14 0 q 7 -8 14 0', null, { z: 20, stroke: '#d9c6bc', strokeWidth: 2 }),
+    K.path('sp-edge-reeds', 'M 25 645 q 4 -31 9 -41 M 34 645 q 0 -24 11 -34 M 577 646 q -3 -25 -10 -34 M 570 646 q -2 -17 -10 -23', null, { z: 30, stroke: '#89a59c', strokeWidth: 3 }),
+    K.path('sp-edge-buoys', 'M 28 610 q 8 -7 16 0 v 12 q -8 6 -16 0 Z M 560 465 q 7 -6 14 0 v 10 q -7 5 -14 0 Z', '#c79783', { z: 30, stroke: '#6a5667', strokeWidth: 2 }),
+    ...[55, 90, 345, 385].map((x, i) => K.star(`sp-drifting-ember-${i}`, x + jitter(8), 225 + i * 20 + jitter(8), 3, '#d7ae9c', { z: 11, stroke: null })),
+    K.box('sp-bottom-shade-soft', 16, 620, 570, 36, '#0c1a30', { z: 1, stroke: null, alpha: .08 }),
+    K.box('sp-bottom-shade-deep', 16, 638, 570, 18, '#0c1a30', { z: 1, stroke: null, alpha: .13 }),
+  );
   for (const p of primitives) {
     for (const child of p.children ?? []) child.id = `${p.id}-${child.id}`;
   }

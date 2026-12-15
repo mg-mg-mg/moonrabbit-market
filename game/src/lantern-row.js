@@ -175,6 +175,31 @@ export function build(seed) {
     K.box('lr-shopper-satchel', 306, 602, 23, 18, '#a46b88', { ...prop, radius: 4, strokeWidth: 3 }),
   );
 
+  primitives.push(
+    K.path('lr-far-buildings', 'M 24 370 V 343 H 70 V 332 H 109 V 344 H 166 V 354 H 210 V 337 H 249 V 350 H 355 V 340 H 395 V 353 H 446 V 337 H 482 V 328 H 526 V 340 H 578 V 375 Z', '#30254e', { z: 10, stroke: null }),
+    K.path('lr-far-windows', 'M 43 353 h 7 M 83 345 h 7 M 147 359 h 7 M 221 348 h 7 M 371 351 h 7 M 463 349 h 7 M 505 341 h 7 M 557 350 h 7', null, { z: 11, stroke: '#e8a77e', strokeWidth: 3, alpha: .7 }),
+    K.path('lr-awning-tiles', 'M 48 391 H 94 M 239 391 H 294 M 57 383 H 94 M 240 383 H 286 M 68 375 H 94 M 241 375 H 277', null, { z: 35, stroke: '#f5c7b0', strokeWidth: 1, alpha: .25 }),
+    K.path('lr-awning-folds', 'M 34 403 Q 42 410 48 408 M 69 403 Q 76 411 83 408 M 276 403 Q 284 411 293 406', null, { z: 35, stroke: '#f5c7b0', strokeWidth: 2, alpha: .23 }),
+    K.path('lr-counter-grain-left', 'M 38 494 H 64 M 38 498 H 64', null, { z: 35, stroke: '#f7c7a5', strokeWidth: 1, alpha: .25 }),
+    K.path('lr-counter-grain-right', 'M 367 537 H 385 M 367 540 H 385', null, { z: 35, stroke: '#f7c7a5', strokeWidth: 1, alpha: .25 }),
+    K.path('lr-cobbles-left', 'M 35 622 h 13 M 55 630 h 10 M 77 620 h 15 M 108 629 h 11 M 145 618 h 14', null, { z: 35, stroke: '#e1a8a6', strokeWidth: 2, alpha: .22 }),
+    K.path('lr-cobbles-right', 'M 542 638 h 14 M 559 635 h 10 M 548 646 h 13', null, { z: 35, stroke: '#e1a8a6', strokeWidth: 2, alpha: .22 }),
+    K.glow('lr-moon-extra-halo', 304, 155, 162, '#f3b77e', .25, 5),
+    K.glow('lr-lantern-ground-pool', 178, 636, 105, '#ffb66e', .22, 1),
+    K.box('lr-bottom-shade-left', 0, 642, 300, 30, '#100d25', { z: 41, stroke: null, alpha: .2 }),
+    K.box('lr-bottom-shade-right', 300, 642, 302, 30, '#100d25', { z: 41, stroke: null, alpha: .2 }),
+    K.bunny('lr-crane-giver', 298, 382, .78, '#d8a6b4', { z: 26, belly: '#efc4b1', prop: K.path('arm', 'M 7 -19 L 20 -25', null, { stroke: '#f0c2b1', strokeWidth: 3 }) }),
+    K.bunny('lr-crane-receiver', 334, 382, .74, '#b99bbd', { z: 26, belly: '#ead0bf', prop: K.path('arm', 'M -7 -19 L -18 -25', null, { stroke: '#ead0bf', strokeWidth: 3 }) }),
+    K.poly('lr-gift-crane', [[310, 358], [316, 360], [319, 355], [322, 360], [328, 357], [323, 364], [316, 364]], '#f4c49d', { z: 27, strokeWidth: 1 }),
+    K.bunny('lr-window-visitor', 566, 440, .72, '#b59cb9', { z: 31, belly: '#e7c3b5', prop: K.path('arm', 'M -5 -19 L -18 -26', null, { stroke: '#ead0bf', strokeWidth: 3 }) }),
+    K.path('lr-shelf-cat', 'M 550 402 Q 544 397 547 387 L 549 377 L 555 382 L 562 381 L 568 376 L 569 388 Q 575 400 568 402 Z M 569 398 Q 580 400 578 388', '#84677f', { z: 40, stroke: '#3d2a4c', strokeWidth: 2 }),
+    K.path('lr-edge-flag-left', 'M 25 190 V 225 M 25 193 L 49 199 L 25 206', '#b57791', { z: 30, stroke: '#6f506f', strokeWidth: 2 }),
+    K.path('lr-edge-flag-right', 'M 577 239 V 274 M 577 242 L 554 248 L 577 255', '#b57791', { z: 30, stroke: '#6f506f', strokeWidth: 2 }),
+    K.path('lr-edge-planter', 'M 26 593 H 47 L 44 613 H 29 Z M 35 592 Q 24 579 29 573 Q 38 579 38 589 Q 39 575 47 572 Q 50 581 41 592', '#9b7e86', { z: 30, stroke: '#604960', strokeWidth: 2 }),
+    ...[[56, 82], [141, 174], [211, 45], [385, 90], [526, 175], [546, 286]].map(([x, y], i) =>
+      K.star(`lr-floating-spark-${i}`, x + (rng() - .5) * 8, y + (rng() - .5) * 8, 3, '#e9b18d', { z: 11, stroke: null, alpha: .8 })),
+  );
+
   for (const p of primitives) {
     for (const child of p.children ?? []) child.id = `${p.id}-${child.id}`;
   }

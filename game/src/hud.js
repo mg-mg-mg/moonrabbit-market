@@ -52,6 +52,17 @@ export function drawHud(ctx, run, t) {
   text(ctx, `${run.found.length}/${total}`, cx, 14, 16);
   text(ctx, `${remaining} LEFT`, cx, 45, 40, remaining === 0 ? magenta : remaining <= 2 ? mint : amber, 800);
 
+  if (run.phase === 'play' && run.clockMs < TUNING.lowTimeSec * 1000) {
+    const pulse = .22 + .16 * (0.5 + 0.5 * Math.sin(t * 2 * Math.PI / 900));
+    ctx.strokeStyle = `rgba(255, 70, 90, ${pulse})`;
+    ctx.lineWidth = 6;
+    for (const rect of [left, right]) {
+      ctx.beginPath();
+      ctx.roundRect(rect.x - 3, rect.y - 3, rect.w + 6, rect.h + 6, 10);
+      ctx.stroke();
+    }
+  }
+
   text(ctx, `${minutesText}:${secondsText}`, 926, 25, 30);
   ctx.fillStyle = ground1;
   ctx.fillRect(836, 49, 180, 6);

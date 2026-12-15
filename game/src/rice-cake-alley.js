@@ -123,6 +123,35 @@ export function build(seed) {
       i === 1 ? '#b9c7c3' : '#a7b5b8', { ...prop, stroke: null, alpha: .83 }));
   }
 
+  // Keep the street details outside the difference areas.
+  primitives.push(
+    K.path('rc-back-roofs', 'M 25 236 L 65 204 L 94 224 L 121 192 L 159 216 L 195 192 L 228 216 H 374 L 410 187 L 445 213 L 482 181 L 520 207 L 556 190 L 578 207 V 250 H 25 Z',
+      '#302041', { z: 10, stroke: '#684664', strokeWidth: 2 }),
+    ...[[48, 249], [168, 218], [410, 216], [561, 229]].map(([x, y], i) =>
+      K.box(`rc-warm-window-${i}`, x, y, 10, 16, '#d9a675', { z: 11, stroke: null, alpha: .8, radius: 2 })),
+    ...[[76, 340], [143, 340], [454, 270], [531, 270]].map(([x, y], i) =>
+      K.glow(`rc-lantern-pool-${i}`, x, y, 45, '#f6bb81', .22, 5)),
+    K.path('rc-awning-folds', 'M 85 157 L 68 242 M 151 155 L 140 242 M 218 157 L 213 240 M 385 156 L 390 240 M 451 156 L 462 241 M 519 157 L 536 242',
+      null, { z: 35, stroke: '#f2c1af', strokeWidth: 2, alpha: .25 }),
+    K.path('rc-counter-seams', 'M 75 503 H 455 M 80 510 H 446 M 66 605 H 424 M 220 505 V 526 M 379 506 V 525',
+      null, { z: 35, stroke: '#432c49', strokeWidth: 2, alpha: .25 }),
+    K.path('rc-paving-dashes', 'M 37 635 h 19 M 92 640 h 22 M 202 642 h 17 M 256 637 h 23 M 335 644 h 22 M 389 638 h 20',
+      null, { z: 35, stroke: '#d6a19a', strokeWidth: 2, alpha: .25 }),
+    ...[0, 1, 2, 3].map(i => K.box(`rc-floor-shade-${i}`, 24, 624 + i * 8, 554, 8, '#1b1436',
+      { z: 1, stroke: null, alpha: .08 + i * .05 })),
+    K.bunny('rc-customer-left', 84, 628, .75, '#c4a3ae', { z: 40, prop: K.box('parcel', 5, -17, 16, 12, '#d7aa83', { radius: 3 }) }),
+    K.bunny('rc-customer-right', 212, 628, .77, '#c9b6ab', { z: 40, prop: K.ellipse('cake', 15, -26, 6, 4, '#e8c5a2') }),
+    K.path('rc-perched-bird', 'M 402 101 q 8 -10 16 0 l 7 2 -7 2 q -8 6 -16 -1 l -6 2 3 -5 Z', '#d8b09d', { z: 40, strokeWidth: 2 }),
+    K.box('rc-edge-crate-left', 30, 590, 35, 29, '#9c6c70', { z: 40, radius: 3 }),
+    K.path('rc-edge-crate-slats', 'M 33 600 H 62 M 33 610 H 62', null, { z: 41, stroke: '#e1aa91', strokeWidth: 2, alpha: .3 }),
+    K.ellipse('rc-edge-basket', 383, 628, 25, 10, '#b88978', { z: 40 }),
+  );
+  for (const [i, x] of [115, 180, 423, 496, 552].entries()) {
+    const y = 94 + Math.round(rng() * 8);
+    primitives.push(K.path(`rc-paper-strip-${i}`, `M ${x} ${y} l 10 4 -2 16 -8 -4 Z`,
+      i % 2 ? '#d99291' : '#e5bb94', { z: 40, strokeWidth: 2 }));
+  }
+
   for (const p of primitives) {
     for (const child of p.children ?? []) child.id = `${p.id}-${child.id}`;
   }

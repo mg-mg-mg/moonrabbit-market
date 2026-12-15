@@ -19,11 +19,12 @@ export function buildShot(name, seed) {
       run.multiplier = 2;
       run.score = 1240;
       run.fx.push({ type: 'burst', x: right.x + newest.x, y: right.y + newest.y, ageMs: 540, lifeMs: 1200 });
+      run.fx.push({ type: 'float', x: right.x + newest.x, y: right.y + newest.y, ageMs: 420, lifeMs: 1000, text: '+314' });
       break;
     }
     case 'hint':
       run.found = [differences[1].id];
-      run.clockMs = 185000;
+      run.clockMs = 19000;
       run.hintsLeft = 2;
       run.score = 860;
       run.lastGain = 210;
